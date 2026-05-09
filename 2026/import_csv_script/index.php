@@ -32,11 +32,12 @@
     }
 
     enum Types: int {
-        case TEXT = 6;
-        case VARCHAR255 = 5;
-        case DATE = 3;
-        case DATETIME = 4;
-        case DECIMAL = 2;
+        case TEXT = 7;
+        case VARCHAR255 = 6;
+        case DATE = 4;
+        case DATETIME = 5;
+        case REAL = 3;
+        case FLOAT = 2;
         case INT = 1;
         case UNASSIGNED = 0;
     }
@@ -44,7 +45,8 @@
     function determineType($input) {
         $date_char = array("/", "-");
         if (is_numeric($input) && str_contains($input, ".")) {
-            return Types::DECIMAL->value;
+            $check = sprintf("%.4f", $input);
+            return ($check == $input) ? Types::FLOAT->value : Types::REAL->value;
         } else if ((str_contains($input, "-") || str_contains($input, "/")) &&
             is_numeric(str_replace($date_char, "", $input))) {
             return (str_contains($input, " ")) ? Types::DATETIME->value : Types::DATE->value;
@@ -93,29 +95,17 @@
 
         if (count($columns) != count($csv[0])) error_response();
         for ($i = 0; $i < count($datatype, 0); $i++) {
-            switch ($datatype[$i]) {
-                case Types::TEXT->value:  
-                    $table = $table . $columns[$i] . " text";
-                    break;
-                case Types::VARCHAR255->value:
-                    $table = $table . $columns[$i] . " varchar(255)";
-                    break;
-                case Types::DATE->value:
-                    $table = $table . $columns[$i] . " date";
-                    break;
-                case Types::DATETIME->value:
-                    $table = $table . $columns[$i] . " datetime";
-                    break;
-                case Types::DECIMAL->value:
-                    $table = $table . $columns[$i] . " decimal(10, 3)";
-                    break;
-                case Types::INT->value:
-                    $table = $table . $columns[$i] . " int";
-                    break;
-                default:
-                    $table = $table . $columns[$i] . " text";
-                    break;
-            }
+            $table = $table . $columns[$i] .
+            match ($datatype[$i]) {
+                Types::TEXT->value => " text",
+                Types::VARCHAR255->value => " varchar(255)",
+                Types::DATE->value => " date",
+                Types::DATETIME->value => " datetime",
+                Types::REAL->value => " real",
+                Types::FLOAT->value => " float",
+                Types::INT->value => " int",
+                default => error_response("Server Error!")
+            };
             if ($i != (count($columns) - 1)) $table = $table . ", ";
         }
         if ($_POST["add_id"] == "true") {
